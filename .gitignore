@@ -1,0 +1,5 @@
+﻿/app/自定义/
+/tools/build-*/
+__pycache__/
+node_modules/
+*.msi
