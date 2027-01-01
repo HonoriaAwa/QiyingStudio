@@ -11,7 +11,7 @@ const drafts=new Map(),stacks=new Map(),packs=new Map();let recent=null;
 const key=id=>'kiyostudio.v1.'+id;
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#toast').classList.remove('show'),2300)}
 function fail(e){console.error(e);$('#loading').hidden=false;$('#loading').textContent='载入失败：'+e.message;$('#export').disabled=true}
-function store(){const text=JSON.stringify(state);drafts.set(actor.id,text);stacks.set(actor.id,[past,future]);try{localStorage.setItem(key(actor.id),text);$('#saveState').innerHTML=icon('check')+'草稿已保存'}catch{$('#saveState').textContent='本次会话暂存'}}
+function store(){if(sceneEditor.active)return;const text=JSON.stringify(state);drafts.set(actor.id,text);stacks.set(actor.id,[past,future]);try{localStorage.setItem(key(actor.id),text);$('#saveState').innerHTML=icon('check')+'草稿已保存'}catch{$('#saveState').textContent='本次会话暂存'}}
 window.register=a=>{packs.set(a.id,prepareActor(a));if(packs.size>2)packs.delete(packs.keys().next().value)};
 function load(id){if(packs.has(id))return Promise.resolve(packs.get(id));return new Promise((res,rej)=>{const script=document.createElement('script');script.src='assets/'+id+'.js';script.onload=()=>{script.remove();if(packs.has(id))res(packs.get(id));else rej(Error('素材包无效'))};script.onerror=()=>{script.remove();rej(Error('未找到 '+id+' 素材包'))};document.head.append(script)})}
 async function choose(id){
@@ -32,6 +32,7 @@ $('#undo').onclick=()=>historyStep(past,future);$('#redo').onclick=()=>historySt
 $('#reset').onclick=()=>{edit(()=>{state=fresh(actor);arm='ArmL';part='Eyes'});fit()};
 function paintSoon(){revision++;cancelAnimationFrame(raf);$('#export').disabled=true;raf=requestAnimationFrame(()=>paint())}
 async function paint(){if(loading)return;const ver=++revision;$('#export').disabled=true;try{const f=await render(actor,structuredClone(state));if(ver!==revision)return;
+ if(sceneEditor.active){sceneEditor.rendered(f);return}
  const first=!frame;frame=f;paper.replaceChildren(f.canvas);$('#dimensions').textContent=`${f.canvas.width} × ${f.canvas.height} px`;$('#loading').hidden=true;
  if(first||(actor.patches&&!faceZoom&&zoom===1))fit();else if(actor.patches&&faceZoom)portrait();else layout();$('#export').disabled=false;
  }catch(e){if(ver===revision)fail(e)}}
@@ -39,7 +40,7 @@ function layout(){if(!frame)return;const c=frame.canvas,ww=viewport.clientWidth,
  const center=frame.center||actor.center,cx=faceZoom?center[0]:750,cy=faceZoom?center[1]:1500;
  const scale=base*zoom;paper.style.transform=`translate(${ww/2+(frame.x-cx)*scale+pan[0]}px,${hh/2-9+(frame.y-cy)*scale+pan[1]}px) scale(${scale})`;
  $('#percent').textContent=Math.round(zoom*100)+'%';$('#fit').classList.toggle('on',!faceZoom&&zoom===1&&!pan.some(Boolean));$('#portrait').classList.toggle('on',faceZoom)}
-function fit(){if(!frame)return;const w=frame.canvas.width,h=frame.canvas.height;
+function fit(){if(sceneEditor.active||!frame)return;const w=frame.canvas.width,h=frame.canvas.height;
  base=Math.min((viewport.clientWidth-42)/w,(viewport.clientHeight-123)/h);zoom=1;faceZoom=false;pan=[(750-frame.x-w/2)*base,(1500-frame.y-h/2)*base];layout();$('#fit').classList.add('on')}
 function zoomBy(factor){if(!frame)return;const next=clamp(zoom*factor,.4,8);pan=pan.map(v=>v*next/zoom);zoom=next;layout()}
 $('#plus').onclick=()=>zoomBy(1.25);$('#minus').onclick=()=>zoomBy(.8);$('#fit').onclick=$('#percent').onclick=fit;
@@ -118,11 +119,18 @@ viewport.onpointermove=e=>{if(!drag){viewport.style.cursor=hitArm(e)?'move':'gra
  state.move[drag.slot]=m;$$('input[data-key]').forEach(t=>t.value=m[t.dataset.key]);paintSoon()};
 viewport.onlostpointercapture=e=>{if(drag?.id!==e.pointerId)return;if(drag.move)commit(drag.before,false);drag=null};
 $('#help').onclick=()=>$('#guide').showModal();$$('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('#export').onclick=()=>{if(!frame||loading||drag?.move)return;if(frame.signature!==JSON.stringify(state)){paint();toast('正在更新预览，请稍后再导出');return}const c=frame.canvas,m=createCanvas(Math.round(c.width*240/c.height),240);m.getContext('2d').drawImage(c,0,0,m.width,m.height);$('#sample').replaceChildren(m);$('#outName').textContent=actor.name;$('#outDims').textContent=c.width+' × '+c.height+' px';
- const detail=actor.patches?[...Object.entries(state.swap).map(([k,v])=>k+v),{full:'全身',half:'半身',head:'特写'}[state.crop],state.mirror?'镜像':''].filter(Boolean).join('_'):(state.Arms||[state.ArmL,state.ArmR].filter(Boolean).join('_')||'无手臂');
- $('#filename').value=actor.name+'_'+(state.preset||'自定义')+'_'+detail;output.showModal();$('#filename').select()};
-async function savePNG(){const name=($('#filename').value.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().replace(/\.png$/i,'').replace(/[. ]+$/,'')||actor.id)+'.png';const canvas=frame.canvas;$('#savePNG').disabled=true;
- try{let handle=null;if(window.showSaveFilePicker)try{handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'透明 PNG',accept:{'image/png':['.png']}}]})}catch(e){if(e.name==='AbortError')return;if(e.name!=='SecurityError'&&e.name!=='NotAllowedError')throw e}
+$('#export').onclick=()=>{if(!frame||loading||drag?.move)return;if(frame.signature!==JSON.stringify(state)){paint();toast('正在更新预览，请稍后再导出');return}openPNG(sceneEditor.single(),actor.name,actor.name+'_'+(state.preset||'自定义')+'_'+detailName())};
+function openPNG(c,title,name,scene=false){
+ output.image=c;const ratio=Math.min(240/c.height,320/c.width),m=createCanvas(Math.max(1,Math.round(c.width*ratio)),Math.max(1,Math.round(c.height*ratio)));m.getContext('2d').drawImage(c,0,0,m.width,m.height);$('#sample').replaceChildren(m);$('#outName').textContent=title;$('#outDims').textContent=c.width+' × '+c.height+' px';
+ $('#output h2').textContent=scene?'导出舞台 PNG':'导出透明 PNG';
+ $('#output small').textContent=scene?'PNG · 合成图层':'RGBA · 透明背景';
+ $('#output .muted').textContent=scene?'背景、角色与文字将合成为一张图，不含编辑框。':'仅导出立绘选区，不含预览底色。';
+ $('#filename').value=name;output.showModal();$('#filename').select()}
+output.addEventListener('close',()=>{output.image=null});
+function detailName(){return actor.patches?[...Object.entries(state.swap).map(([k,v])=>k+v),{full:'全身',half:'半身',head:'特写'}[state.crop],state.mirror?'镜像':''].filter(Boolean).join('_'):(state.Arms||[state.ArmL,state.ArmR].filter(Boolean).join('_')||'无手臂');
+}
+async function savePNG(){const name=($('#filename').value.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().replace(/\.png$/i,'').replace(/[. ]+$/,'')||actor.id)+'.png';const canvas=output.image;$('#savePNG').disabled=true;
+ try{let handle=null;if(window.showSaveFilePicker)try{handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'PNG',accept:{'image/png':['.png']}}]})}catch(e){if(e.name==='AbortError')return;if(e.name!=='SecurityError'&&e.name!=='NotAllowedError')throw e}
  const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('PNG 编码失败')),'image/png'));
  if(handle){const stream=await handle.createWritable();await stream.write(blob);await stream.close()}
  else{const link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(blob);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}
@@ -130,18 +138,18 @@ async function savePNG(){const name=($('#filename').value.replace(/[<>:"/\\|?*\x
  }catch(e){alert('保存失败：'+e.message)}finally{$('#savePNG').disabled=false}}
 $('#savePNG').onclick=savePNG;$('#filename').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#savePNG').click()};
 async function copyPNG(){
- const button=$('#copyPNG');if(!frame||loading||button.disabled)return;
- const canvas=frame.canvas;button.disabled=true;
+ const button=$('#copyPNG');if(!output.image||button.disabled)return;
+ const canvas=output.image;button.disabled=true;
  try{
   if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error('当前浏览器不支持写入图片剪贴板');
   const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('PNG 编码失败')),'image/png'));
   await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
-  output.close();toast('已复制到剪贴板（透明 PNG）');
+  output.close();toast('已复制到剪贴板（PNG）');
  }catch(e){alert('复制失败：'+(e.message||e.name||e)+'\n可以改用「保存 PNG」下载文件。')}
  finally{button.disabled=false}
 }
 $('#copyPNG').onclick=copyPNG;
-document.onkeydown=e=>{if(document.querySelector('dialog[open]')||e.target.matches('input,select')||loading||!actor)return;
+document.onkeydown=e=>{if(sceneEditor.active||document.querySelector('dialog[open]')||e.target.matches('input,select')||loading||!actor)return;
  if(e.code==='Space'&&tab==='tune'){e.preventDefault();space=true}
  if(drag)return;
  if(e.ctrlKey||e.metaKey){const key=e.key.toLowerCase();if(['s','z','y'].includes(key)){e.preventDefault();$(key==='s'?'#export':key==='y'||e.shiftKey?'#redo':'#undo').click()}return}
@@ -163,4 +171,3 @@ $$('[data-form]').forEach(b=>b.onclick=()=>{
  const dest=b.dataset.form==='witch'?'creature'+base:(actor?.witch||actor?.id||'ema');
  if(loading||dest!==actor?.id)choose(dest);
 });
-choose('ema');

@@ -2,22 +2,31 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; img-src 'self' file: data: blob:; style-src 'self' file: 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'">
 <title>绮影 · 立绘工坊</title><link rel="icon" href="assets/studio.ico"><link rel="stylesheet" href="style.css">
-</head><body>
+<link rel="stylesheet" href="stage.css"><link rel="stylesheet" href="crop.css"></head><body>
 <header><div class="brand"><img src="assets/studio.png" alt=""><strong>绮影</strong><span>立绘工坊</span></div>
+<div id="modes"><button id="singleMode" aria-pressed="true">立绘</button><button id="sceneMode" aria-pressed="false">舞台</button></div>
 <div class="tools"><button id="undo" title="撤销  Ctrl + Z" aria-label="撤销" disabled data-i="undo"></button><button id="redo" title="重做  Ctrl + Y" aria-label="重做" disabled data-i="redo"></button><i></i><button id="reset" data-i="reset">重置角色</button></div>
-<span class="spacer"></span><small id="saveState"></small><button id="help" title="使用帮助" aria-label="使用帮助" data-i="help"></button><button class="primary" id="export" data-i="save" disabled>导出 PNG</button></header>
+<span class="spacer"></span><small id="saveState"></small><button id="cropRange">裁剪</button><button id="help" title="使用帮助" aria-label="使用帮助" data-i="help"></button><button class="primary" id="export" data-i="save" disabled>导出 PNG</button></header>
 <main>
   <aside><div class="asideTitle">角色库 <small>16</small></div><div id="forms" role="group" aria-label="切换角色形态"><button data-form="normal" aria-pressed="true">日常</button><button data-form="witch" aria-pressed="false">魔女化</button></div><nav id="cast" aria-label="选择角色"></nav></aside>
  <section id="stage" data-bg="grid" aria-label="立绘预览">
   <div class="stageTitle"><span id="actorName"></span><small id="dimensions"></small></div>
   <div id="colors" aria-label="预览底色"><button data-bg="grid" class="on" title="透明棋盘格" aria-label="透明棋盘格"></button><button data-bg="white" title="白色背景" aria-label="白色背景"></button><button data-bg="lilac" title="浅紫背景" aria-label="浅紫背景"></button><button data-bg="dark" title="深色背景" aria-label="深色背景"></button></div>
   <div id="viewport"><div id="paper"></div></div><div id="loading">正在载入角色…</div>
-  <div class="zoom"><button id="minus" title="缩小" aria-label="缩小" data-i="minus"></button><button id="percent" title="适应全身">100%</button><button id="plus" title="放大" aria-label="放大" data-i="plus"></button><i></i><button id="fit" title="适应全身" data-i="fit">全身</button><button id="portrait" title="放大查看表情" data-i="face">面部</button></div>
+  <button id="sendScene" title="将当前立绘的独立副本放入舞台">＋ 放入舞台</button><div class="zoom"><button id="minus" title="缩小" aria-label="缩小" data-i="minus"></button><button id="percent" title="适应全身">100%</button><button id="plus" title="放大" aria-label="放大" data-i="plus"></button><i></i><button id="fit" title="适应全身" data-i="fit">全身</button><button id="portrait" title="放大查看表情" data-i="face">面部</button></div>
  </section>
- <section class="editor"><div class="tabs"><button data-tab="pose" data-i="pose" class="on">动作</button><button data-tab="face" data-i="face">表情</button><button data-tab="tune" data-i="tune">微调</button></div>
+ <div id="scenery"><div class="asideTitle">背景库 <small id="bgCount"></small></div><div id="backdrops"></div></div>
+ <section id="scene"><div class="sceneBar"><button id="addActor">＋ 添加角色</button><button id="addText">＋ 文字</button><small id="sceneSize"></small></div>
+ <div id="desk"><div id="board"><canvas></canvas><div id="outline" hidden></div><div id="mask" hidden></div></div></div>
+ <div class="sceneBar"><select id="layers" aria-label="选择图层"></select><button id="downLayer">下移</button><button id="upLayer">上移</button><button id="removeLayer">移除</button></div></section>
+ <section class="editor"><div id="layerProps"><strong id="selection"></strong><div id="letter"><textarea id="caption" rows="3" maxlength="600" aria-label="文字内容" placeholder="输入文字，可换行"></textarea><div>填色 <input type="color" id="fill"> 描边 <input id="stroke" type="color"><label><input type="checkbox" id="outlined">开启描边</label></div></div>
+ <label id="scaleLabel"><span>缩放</span><input id="layerScale" type="range"><output></output></label><small>拖动调整位置 · 滚轮缩放 · 方向键微移</small></div><div class="tabs"><button data-tab="pose" data-i="pose" class="on">动作</button><button data-tab="face" data-i="face">表情</button><button data-tab="tune" data-i="tune">微调</button></div>
  <div id="panel"></div><div id="hint"></div></section>
 </main>
+<dialog id="roster"><div class="dlgHead"><h2>添加角色</h2><button data-close data-i="close" aria-label="关闭"></button></div><div id="choices"></div></dialog>
 <dialog id="guide"><div class="dlgHead"><h2>使用帮助</h2><button data-close data-i="close" aria-label="关闭"></button></div>
+<p><b>舞台</b>　点「放入舞台」带入当前造型，也可在舞台添加多个角色和文字。单击角色编辑，拖动调整位置，滚轮缩放。重叠时用底部图层列表选择。切换栏目保留舞台，关闭窗口前请导出。</p>
+<p><b>裁剪</b>　框选后保存与复制都只输出选区。立绘换造型后选区会重置；舞台支持先裁剪再编辑，暗区不导出。</p>
 <p><b>魔女化</b>　从角色库切换形态，日常与魔女化分别保存草稿。「预设」按动作和表情查找原帧，希罗按原编号选择。「部件」只提供能安全替换的选项，手挡脸、阴影或双手交叠时会联动。「构图」可裁切、翻转。</p>
 <p><b>动作替换</b>　左右以角色自身为准。每个部位只能选一件；双手动作会同时替换两只手。切回单手时，另一侧会恢复上一次的选择。</p>
 <p><b>表情搭配</b>　先选预设，再单独换眼睛、嘴型、脸色等。不同头型只显示匹配的五官。</p>
@@ -28,6 +37,6 @@
 <dialog id="output"><div class="dlgHead"><h2>导出透明 PNG</h2><button data-close data-i="close" aria-label="关闭"></button></div><div class="exportRow"><div id="sample"></div><div><strong id="outName"></strong><p id="outDims"></p><small>RGBA · 透明背景 · 原比例</small></div></div>
 <label for="filename">文件名</label><div class="file"><input id="filename" maxlength="96" autocomplete="off"><span>.png</span></div>
 <p class="muted">自动裁去多余透明区域，保留 8 像素安全边距。可保存文件，或复制到剪贴板。</p>
-<div class="actions"><button data-close>取消</button><button id="copyPNG" data-i="copy" title="复制透明 PNG 到剪贴板">复制 PNG</button><button class="primary" id="savePNG" data-i="save">保存 PNG</button></div></dialog>
+<div class="actions"><button data-close>取消</button><button id="copyPNG" data-i="copy" title="复制 PNG 到剪贴板">复制 PNG</button><button class="primary" id="savePNG" data-i="save">保存 PNG</button></div></dialog>
 <div id="toast" role="status"></div>
-<script src="assets/cast.js"></script><script src="witch.js?v=4"></script><script src="patches.js?v=4"></script><script src="moods.js"></script><script src="gallery.js"></script><script src="engine.js?v=5"></script><script src="app.js?v=7"></script></body></html>
+<script src="assets/cast.js"></script><script src="witch.js?v=4"></script><script src="patches.js?v=4"></script><script src="moods.js"></script><script src="gallery.js"></script><script src="engine.js?v=5"></script><script src="assets/stages/list.js"></script><script src="crop.js"></script><script src="app.js?v=8"></script><script src="stage.js"></script></body></html>
