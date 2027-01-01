@@ -8,9 +8,9 @@ from PIL import Image,ImageDraw,ImageFont
 ROOT=Path(__file__).resolve().parents[1]
 APP=ROOT/'app'
 BASE=Path(__file__).resolve().parent
-PRODUCT='{184F0D04-5121-4B8E-B21C-28F051B8A9C4}'
+PRODUCT='{E1407914-849F-4540-8144-E8541E502C96}'
 UPGRADE='{7E34E979-72F3-46FB-9C9A-D7D77720F9B9}'
-VERSION='1.3.0'
+VERSION='1.4.0'
 BRAND='绮影 · 立绘工坊'
 MSI=ct.WinDLL('msi')
 def guid(text):return '{'+str(uuid.uuid5(uuid.UUID(UPGRADE),text)).upper()+'}'
@@ -44,10 +44,10 @@ def banner():
  for x,y,r in [(827,87,9),(891,145,16),(983,63,5),(1120,83,12),(1080,162,5),(728,153,4),(775,52,4),(1150,33,4),(1008,178,10)]:
   d.polygon([(x,y-r),(x+r*.25,y-r*.22),(x+r*.8,y),(x+r*.25,y+r*.22),(x,y+r),(x-r*.25,y+r*.22),(x-r*.8,y),(x-r*.25,y-r*.22)],fill='#ffdda0')
  icon=Image.open(APP/'assets/studio.png').convert('RGBA').resize((122,122),Image.Resampling.LANCZOS);im.paste(icon,(58,44),icon)
- d.text((218,33),BRAND,font=ImageFont.truetype('C:/Windows/Fonts/msyhbd.ttc',58),fill='white');d.text((222,125),'Q I Y I N G    /    P O R T R A I T   S T U D I O       1.3',font=ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf',21),fill='#e4d7ff')
+ d.text((218,33),BRAND,font=ImageFont.truetype('C:/Windows/Fonts/msyhbd.ttc',58),fill='white');d.text((222,125),'Q I Y I N G    /    P O R T R A I T   S T U D I O       '+VERSION,font=ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf',21),fill='#e4d7ff')
  im.save('banner.bmp');im.save('banner.png')
 
-def ui(add):
+def ui(add,space_mb):
  banner();add('Binary',('Banner',m.Binary('banner.bmp')))
  add('TextStyle',('Normal','Microsoft YaHei UI',9,0x37282f,0),('Title','Microsoft YaHei UI',13,0x783e50,1),('Small','Microsoft YaHei UI',8,0x706265,0))
  add('CheckBox',('DESKTOPLINK','1'))
@@ -60,7 +60,7 @@ def ui(add):
   ctl('Brand','Bitmap',0,0,400,70,'Banner',attrs=1);ctl('Divider','Line',0,220,400,1,None)
   return ctl,button
  ctl,button=dialog('Welcome','Install','Install','Cancel');ctl('Title','Text',20,83,360,26,'{\u0026Title}安装绮影立绘工坊')
- ctl('Intro','Text',20,113,360,32,'包含 16 名角色和 13 种魔女化形态，可离线编辑、保存或复制透明 PNG。\r\n安装到当前账户，约需 320 MB 磁盘空间。')
+ ctl('Intro','Text',20,113,360,32,f'立绘与舞台可搭配背景、角色和文字，裁剪后保存或复制 PNG。\r\n安装到当前账户，约需 {space_mb} MB 磁盘空间。')
  ctl('Where','Text',20,149,360,22,'{\u0026Small}安装位置：[INSTALLDIR]')
  ctl('Shortcut','CheckBox',20,172,340,19,'在桌面创建快捷方式','Install','DESKTOPLINK')
  ctl('Copyright','Text',20,196,365,18,'{\u0026Small}非官方工具。游戏素材版权归原权利人所有，请在授权范围内使用。')
@@ -90,6 +90,7 @@ def build():
  add('Upgrade',(UPGRADE,None,VERSION,None,1,None,'OLDER'),(UPGRADE,VERSION,None,None,2,None,'NEWER'))
  add('LaunchCondition',('NOT NEWER OR Installed','已经安装较新版本。请使用该版本的安装程序。'))
  add('Directory',('TARGETDIR',None,'SourceDir'),('LocalAppDataFolder','TARGETDIR','.'),('ProgramsHome','LocalAppDataFolder','Programs'),('INSTALLDIR','ProgramsHome','QIYING|QiyingStudio'),('Images','INSTALLDIR','assets'),('DesktopFolder','TARGETDIR','.'),('ProgramMenuFolder','TARGETDIR','.'),('LINKDESK','DesktopFolder','.'),('LINKMENU','ProgramMenuFolder','.'))
+ add('Directory',('Stages','Images','stages'))
  add('Feature',('Studio',None,'绮影立绘工坊',None,1,1,'INSTALLDIR',8))
  def component(id,directory,cond=None):
   key='Key_'+id
@@ -103,18 +104,34 @@ def build():
    if act=='LaunchConditions':num=300
    if act=='RemoveExistingProducts':num=1520;cond='OLDER'
    add(t,(act,cond,num))
- ui(add)
  # Only the explicitly enumerated offline editor is shipped. No user profiles,
  # extraction folders, local saves or other game files can enter the CAB.
  cast='ema hiro alisa anan coco hanna leia margo meruru miria nanoka noah sherry'.split()
  models=cast+['creature'+x for x in cast]+['jailer','warden','yuki']
  files=['立绘工坊.exe','app.js','index.html','witch.js','patches.js','style.css','engine.js','assets/cast.js','assets/studio.png','assets/studio.ico']+['assets/'+id+ext for id in models for ext in ('.js','.png')]
  files.extend(['moods.js','gallery.js'])
- assert len(set(files))==70
+ # Preserve the original file order and component GUIDs on upgrade.
+ files.extend(['stage.js','stage.css','crop.js','crop.css','assets/stages/list.js'])
+ stage_dir=APP/'assets/stages'
+ index=(stage_dir/'list.js').read_text('utf8').split('=',1)[1].strip().removesuffix(';')
+ stages=json.loads(index)
+ resources=[row['src'] for row in stages]
+ resources.extend(row['thumb'] for row in stages if not row['thumb'].startswith('data:image/webp;base64,'))
+ available={p.relative_to(APP).as_posix() for p in stage_dir.iterdir() if p.suffix.lower() in ('.js','.webp') and p.name!='list.js'}
+ if not stages or set(resources)!=available:
+  raise ValueError('舞台背景与索引不一致，请重新生成背景库。')
+ files.extend(sorted(resources))
+ folders={'.':'INSTALLDIR','assets':'Images','assets/stages':'Stages'}
+ if len(set(files))!=len(files) or any(not (APP/f).is_file() or (APP/f).is_symlink() for f in files):
+  raise ValueError('发行文件缺失、重复或为符号链接。')
+ ui(add,math.ceil(sum((APP/f).stat().st_size for f in files)/10_000_000)*10)
  cabinet=[];manifest={};Path('input').mkdir()
  for i,rel in enumerate(files,1):
-  f=APP/rel;assert f.is_file() and not f.is_symlink();key='Launcher' if i==1 else 'File%03d'%i;cid='C_'+key;component(cid,'Images' if '/' in rel else 'INSTALLDIR')
-  leaf=f.name;short=leaf if re.fullmatch('[a-zA-Z0-9]{1,8}\\.[a-zA-Z0-9]{1,3}',leaf) else 'Q%05d%s|%s'%(i,f.suffix,leaf)
+  f=APP/rel;key='Launcher' if i==1 else 'File%03d'%i
+  directory=folders[Path(rel).parent.as_posix()]
+  cid='C_'+key if directory!='Stages' else 'Stage_'+uuid.uuid5(uuid.UUID(UPGRADE),rel).hex
+  component(cid,directory)
+  leaf=f.name;short=leaf if re.fullmatch(r'[a-zA-Z0-9]{1,8}\.[a-zA-Z0-9]{1,3}',leaf) else 'Q%05d%s|%s'%(i,f.suffix[:4],leaf)
   add('File',(key,cid,short,f.stat().st_size,None,None,16384,i));dst=Path('input')/key;shutil.copyfile(f,dst);cabinet.append((str(dst),key));manifest[rel]=hashlib.sha256(dst.read_bytes()).hexdigest()
   hv=(ct.c_uint*5)(20,0,0,0,0);check(MSI.MsiGetFileHashW(str(dst.absolute()),0,ct.byref(hv)));add('MsiFileHash',(key,0,*[ct.c_int(x).value for x in hv[1:]]))
  Path('payload.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),'utf8');db.Commit()
