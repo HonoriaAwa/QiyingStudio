@@ -8,9 +8,9 @@ from PIL import Image,ImageDraw,ImageFont
 ROOT=Path(__file__).resolve().parents[1]
 APP=ROOT/'app'
 BASE=Path(__file__).resolve().parent
-PRODUCT='{4426A142-7CAB-4F44-81D4-66F9D34439B7}'
+PRODUCT='{184F0D04-5121-4B8E-B21C-28F051B8A9C4}'
 UPGRADE='{7E34E979-72F3-46FB-9C9A-D7D77720F9B9}'
-VERSION='1.2.0'
+VERSION='1.3.0'
 BRAND='绮影 · 立绘工坊'
 MSI=ct.WinDLL('msi')
 def guid(text):return '{'+str(uuid.uuid5(uuid.UUID(UPGRADE),text)).upper()+'}'
@@ -44,7 +44,7 @@ def banner():
  for x,y,r in [(827,87,9),(891,145,16),(983,63,5),(1120,83,12),(1080,162,5),(728,153,4),(775,52,4),(1150,33,4),(1008,178,10)]:
   d.polygon([(x,y-r),(x+r*.25,y-r*.22),(x+r*.8,y),(x+r*.25,y+r*.22),(x,y+r),(x-r*.25,y+r*.22),(x-r*.8,y),(x-r*.25,y-r*.22)],fill='#ffdda0')
  icon=Image.open(APP/'assets/studio.png').convert('RGBA').resize((122,122),Image.Resampling.LANCZOS);im.paste(icon,(58,44),icon)
- d.text((218,33),BRAND,font=ImageFont.truetype('C:/Windows/Fonts/msyhbd.ttc',58),fill='white');d.text((222,125),'Q I Y I N G    /    P O R T R A I T   S T U D I O       1.2',font=ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf',21),fill='#e4d7ff')
+ d.text((218,33),BRAND,font=ImageFont.truetype('C:/Windows/Fonts/msyhbd.ttc',58),fill='white');d.text((222,125),'Q I Y I N G    /    P O R T R A I T   S T U D I O       1.3',font=ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf',21),fill='#e4d7ff')
  im.save('banner.bmp');im.save('banner.png')
 
 def ui(add):
@@ -60,7 +60,7 @@ def ui(add):
   ctl('Brand','Bitmap',0,0,400,70,'Banner',attrs=1);ctl('Divider','Line',0,220,400,1,None)
   return ctl,button
  ctl,button=dialog('Welcome','Install','Install','Cancel');ctl('Title','Text',20,83,360,26,'{\u0026Title}安装绮影立绘工坊')
- ctl('Intro','Text',20,113,360,32,'包含 16 名角色和 13 种魔女化形态，可离线编辑、导出透明 PNG。\r\n安装到当前账户，约需 287 MB 磁盘空间。')
+ ctl('Intro','Text',20,113,360,32,'包含 16 名角色和 13 种魔女化形态，可离线编辑、保存或复制透明 PNG。\r\n安装到当前账户，约需 320 MB 磁盘空间。')
  ctl('Where','Text',20,149,360,22,'{\u0026Small}安装位置：[INSTALLDIR]')
  ctl('Shortcut','CheckBox',20,172,340,19,'在桌面创建快捷方式','Install','DESKTOPLINK')
  ctl('Copyright','Text',20,196,365,18,'{\u0026Small}非官方工具。游戏素材版权归原权利人所有，请在授权范围内使用。')
