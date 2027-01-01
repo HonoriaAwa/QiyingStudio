@@ -23,10 +23,11 @@
 <p><b>表情搭配</b>　先选预设，再单独换眼睛、嘴型、脸色等。不同头型只显示匹配的五官。</p>
 <p><b>肩部锁定</b>　拖动选中的手臂或衣袖调整末端，肩缝始终保持原位。方向键移动 1 像素，按住 Shift 移动 10 像素。拖动背景或按住空格拖动只平移视图。切换动作会重置该部位的微调。</p>
 <p><b>保存</b>　按 Ctrl + S 导出透明 PNG。底色、预览放大和移动不影响成品。Ctrl + Z 撤销，Ctrl + Y 重做。每个角色的草稿保存在当前浏览器本地。</p>
+<p><b>复制到剪贴板</b>　在导出窗口中点「复制 PNG」，把成品以透明 PNG 放入系统剪贴板，可直接粘贴到聊天、文档或绘图软件。保存与复制都不受预览底色影响。</p>
 <p><b>拼片角色</b>　月代雪、看守、典狱长使用原帧分区。先选预设，在「部件」中独立切换可兼容区域。「构图」可翻转和裁取半身、特写。切换预设会清除当前区域替换，可撤销。</p></dialog>
 <dialog id="output"><div class="dlgHead"><h2>导出透明 PNG</h2><button data-close data-i="close" aria-label="关闭"></button></div><div class="exportRow"><div id="sample"></div><div><strong id="outName"></strong><p id="outDims"></p><small>RGBA · 透明背景 · 原比例</small></div></div>
 <label for="filename">文件名</label><div class="file"><input id="filename" maxlength="96" autocomplete="off"><span>.png</span></div>
-<p class="muted">自动裁去多余透明区域，保留 8 像素安全边距。</p>
-<div class="actions"><button data-close>取消</button><button class="primary" id="savePNG" data-i="save">保存 PNG</button></div></dialog>
+<p class="muted">自动裁去多余透明区域，保留 8 像素安全边距。可保存文件，或复制到剪贴板。</p>
+<div class="actions"><button data-close>取消</button><button id="copyPNG" data-i="copy" title="复制透明 PNG 到剪贴板">复制 PNG</button><button class="primary" id="savePNG" data-i="save">保存 PNG</button></div></dialog>
 <div id="toast" role="status"></div>
-<script src="assets/cast.js"></script><script src="witch.js?v=4"></script><script src="patches.js?v=4"></script><script src="moods.js"></script><script src="gallery.js"></script><script src="engine.js?v=5"></script><script src="app.js?v=6"></script></body></html>
+<script src="assets/cast.js"></script><script src="witch.js?v=4"></script><script src="patches.js?v=4"></script><script src="moods.js"></script><script src="gallery.js"></script><script src="engine.js?v=5"></script><script src="app.js?v=7"></script></body></html>

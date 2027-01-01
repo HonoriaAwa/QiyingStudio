@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const glyphs={undo:'M9 5 3 11l6 6M3 11h12a6 6 0 0 1 6 6v2',redo:'m15 5 6 6-6 6m6-6H9a6 6 0 0 0-6 6v2',reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.3c-1.3 1-2 1.2-2 2.7m0 3h.01',face:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 10v1m8-1v1m-8 3a5 5 0 0 0 8 0',pose:'M14.5 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M3 8l9 2 9-2m-9 2v4l-5 7m5-7 5 7',tune:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0m7 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0m-5 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0',minus:'M5 12h14',plus:'M5 12h14M12 5v14',fit:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5',close:'M5 5l14 14M5 19 19 5',off:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M5 5l14 14',check:'M21 6 10 17l-6-6',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.1'};
+const glyphs={undo:'M9 5 3 11l6 6M3 11h12a6 6 0 0 1 6 6v2',redo:'m15 5 6 6-6 6m6-6H9a6 6 0 0 0-6 6v2',reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',copy:'M9 9h11v11H9zM5 15V5h10',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.3c-1.3 1-2 1.2-2 2.7m0 3h.01',face:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 10v1m8-1v1m-8 3a5 5 0 0 0 8 0',pose:'M14.5 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M3 8l9 2 9-2m-9 2v4l-5 7m5-7 5 7',tune:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0m7 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0m-5 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0',minus:'M5 12h14',plus:'M5 12h14M12 5v14',fit:'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5',close:'M5 5l14 14M5 19 19 5',off:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M5 5l14 14',check:'M21 6 10 17l-6-6',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.1'};
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`;
 $$('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.i)));
 const faces={Normal:'平静',Smile:'微笑',Angry:'生气',Pensive:'沉思',Cry:'哭泣',Surprised:'惊讶',Flushed:'脸红',Fearful:'害怕',Determined:'坚定',Closed:'闭',Close:'闭',Open:'开',Middle:'半开',Comical:'滑稽',Confused:'困惑',Disappointed:'失落',Downcast:'低垂',Glare:'瞪视',Gross:'嫌弃',Lifeless:'失神',Nervous:'紧张',Neutral:'自然',Painful:'痛苦',Rage:'愤怒',Scream:'尖叫',Serious:'严肃',Sick:'不适',Sparkle:'闪亮',Tearful:'含泪',Thinking:'思考',Uncomfortable:'不安',Wink:'眨眼',Yell:'喊叫',Yum:'满足'};
@@ -129,6 +129,18 @@ async function savePNG(){const name=($('#filename').value.replace(/[<>:"/\\|?*\x
  output.close();toast(handle?'已保存 '+handle.name:'已开始下载 '+name)
  }catch(e){alert('保存失败：'+e.message)}finally{$('#savePNG').disabled=false}}
 $('#savePNG').onclick=savePNG;$('#filename').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#savePNG').click()};
+async function copyPNG(){
+ const button=$('#copyPNG');if(!frame||loading||button.disabled)return;
+ const canvas=frame.canvas;button.disabled=true;
+ try{
+  if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error('当前浏览器不支持写入图片剪贴板');
+  const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('PNG 编码失败')),'image/png'));
+  await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+  output.close();toast('已复制到剪贴板（透明 PNG）');
+ }catch(e){alert('复制失败：'+(e.message||e.name||e)+'\n可以改用「保存 PNG」下载文件。')}
+ finally{button.disabled=false}
+}
+$('#copyPNG').onclick=copyPNG;
 document.onkeydown=e=>{if(document.querySelector('dialog[open]')||e.target.matches('input,select')||loading||!actor)return;
  if(e.code==='Space'&&tab==='tune'){e.preventDefault();space=true}
  if(drag)return;
