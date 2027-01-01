@@ -1,0 +1,1 @@
+window.stageImage(60, 'data:image/webp;base64,UklGRr4AAABXRUJQVlA4TLIAAAAv/8lnAQfQ//73v/8BAUnS//9kRP8z/vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nP/90A');
