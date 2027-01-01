@@ -1,9 +1,39 @@
-﻿# 绮影 · 立绘工坊 1.2.0
+# 绮影 · 立绘工坊 1.2.0
 
-Windows 离线立绘编辑器。双击 `app/立绘工坊.exe`（需要 Edge），也可直接打开 `app/index.html`。选角色 → 动作 → 表情 → 微调 → 导出透明 PNG。草稿存于浏览器，切换目录后不自动迁移。
+> 面向游戏《魔法少女的魔女审判》的非官方同人 Windows 离线立绘编辑器
 
-- `app/`：可运行程序及 HTML、CSS、JS 源码。`engine.js` 管理部件互斥与合成，`patches.js` 和 `witch.js` 处理分区，`gallery.js` 和 `moods.js` 分别为剧情与自由预设。内置素材已生成，未包含完整游戏或解包环境。
-- `tools/Launcher.cs`：启动器源码。`tools/payload.json` 为入库时的 70 个发行文件 SHA-256 基线。
-- 打包：Windows 上使用 Python 3.12 和 Pillow，执行 `python -X utf8 tools/build.py`。构建输出位于 `tools/build-*/`。发布新版本时更新版本号与 ProductCode，保留 UpgradeCode。
-- 测试：安装 Node.js、Edge 和 `playwright-core` 后，在仓库根目录用 PowerShell 执行 `node tests/installed.cjs (Resolve-Path app).Path`。
-- [开发日志](CHANGELOG.md) · 自定义图片、构建产物和依赖不入库。内置游戏美术权利归原权利人，未经授权请勿公开上传或分发。
+绮影 · 立绘工坊用于浏览、组合、微调并导出《魔法少女的魔女审判》的角色立绘。程序完全离线运行，无需启动完整游戏或联网：打开后选择角色与形态、动作、表情，对部件做微调，即可导出透明底 PNG。内置素材已生成，不包含完整游戏、剧情运行环境或解包环境。
+
+## 主要功能
+
+- **角色与形态**：内置 16 名日常角色与 13 种魔女化形态；月代雪、看守和典狱长等特殊角色同样支持立绘编辑。
+- **自由立绘编辑**：选角色 → 动作 → 表情 → 微调 → 导出透明 PNG。支持单部位互斥、双手联动、肩部固定约束与透明裁边，并带撤销 / 重做和自动草稿。
+- **原作表情库**：从《魔法少女的魔女审判》各章节的角色外观指令及紧邻对白中提取表情，得到 1,504 组搭配。每页显示章节、对白编号和匹配次数，精选标题以语境概括；例如蕾雅「自豪」对应 `0201Trial06_Leia016`，使用闭眼和微笑、不绑定手臂。
+- **个性表情**：为 13 人设计 55 组、共 67 个自由搭配选项，组合眼神、嘴型、汗珠和脸色，缩略图由工坊自身渲染，可在此基础上继续微调。此版属于自由搭配，不等同于原作指令。
+
+## 运行方式
+
+1. 双击 `app/立绘工坊.exe`（需要系统已安装 Microsoft Edge），也可直接打开 `app/index.html`。
+2. 依次选择角色、动作、表情，按需微调各部件，最后导出透明 PNG。
+3. 草稿保存在浏览器本地；切换素材目录后不会自动迁移，请先导出成品再更换目录。
+
+> 编辑与导出只在本地进行，不联网、不上传素材。
+
+## 目录结构
+
+- `app/`：可运行程序及 HTML、CSS、JavaScript 源码。`engine.js` 管理部件互斥与合成，`patches.js`、`witch.js` 处理分区，`gallery.js`、`moods.js` 分别为剧情表情与自由预设数据。
+- `tests/installed.cjs`：安装版离线冒烟测试，覆盖角色加载与导出等流程。
+- `tools/Launcher.cs`：Windows 启动器源码。
+- `tools/build.py`：Windows 安装包构建脚本，输出位于 `tools/build-*/`。
+- `tools/payload.json`：入库时的 70 个发行文件 SHA-256 基线。
+- [CHANGELOG.md](CHANGELOG.md)：版本开发日志。首次纳入版本管理的是 1.2.0 快照。
+
+## 构建与测试
+
+- **打包**：在 Windows 上安装 Python 3.12 与 Pillow，执行 `python -X utf8 tools/build.py`。发布新版本时更新版本号与 ProductCode，保留 UpgradeCode。
+- **测试**：安装 Node.js、Edge 和 `playwright-core` 后，在仓库根目录用 PowerShell 执行 `node tests/installed.cjs (Resolve-Path app).Path`。
+- 自定义图片、构建产物和依赖不入库。
+
+## 版权与声明
+
+本项目是非官方同人工具，与《魔法少女的魔女审判》及其权利方无关。游戏名称、角色与内置美术素材的权利归原权利人所有；仓库当前为私有仓库，未经授权请勿公开上传、传播或分发内置素材。
